@@ -1,0 +1,21 @@
+
+# Visual Studio
+.vs/
+*.vsidx
+*.suo
+*.user
+
+# .NET generated files
+**/bin/
+**/obj/
+
+# Angular generated files
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json

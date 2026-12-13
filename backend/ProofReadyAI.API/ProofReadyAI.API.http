@@ -1,0 +1,6 @@
+@ProofReadyAI.API_HostAddress = http://localhost:5017
+
+GET {{ProofReadyAI.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
