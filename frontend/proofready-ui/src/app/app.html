@@ -1,0 +1,829 @@
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-main">
+      <div class="brand">
+        <div class="brand-icon">
+          <span class="material-symbols-outlined">verified_user</span>
+        </div>
+        <div class="brand-copy">
+          <h2>ProofReady AI</h2>
+          <span>Evidence Readiness</span>
+        </div>
+      </div>
+
+      <div class="nav-section-label">WORKSPACE</div>
+
+      <nav class="navigation">
+        <button *ngFor="let item of navItems"
+                type="button"
+                class="nav-item"
+                [class.active]="currentPage === item.label ||
+            (currentPage === 'Case Details' && item.label === 'All Cases')"
+                (click)="selectPage(item.label)">
+          <span class="material-symbols-outlined">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="profile-avatar">SA</div>
+      <div class="profile-details">
+        <strong>Supplier ABC</strong>
+        <span>Finance &amp; Accounts</span>
+      </div>
+      <span class="material-symbols-outlined profile-menu">more_vert</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <strong>{{ currentPage }}</strong>
+      </div>
+
+      <div class="topbar-right">
+        <div class="environment-label">DEMO WORKSPACE</div>
+        <button class="icon-button" type="button" aria-label="Notifications">
+          <span class="material-symbols-outlined">notifications</span>
+        </button>
+        <div class="topbar-avatar">SA</div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- ================================= -->
+      <!-- DASHBOARD -->
+      <!-- ================================= -->
+      <ng-container *ngIf="currentPage === 'Dashboard'">
+
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">PROOFREADY AI / WORKSPACE</span>
+            <h1>Good morning, Supplier ABC</h1>
+            <p>Your payment evidence overview at a glance.</p>
+          </div>
+
+          <button type="button" class="primary-button"
+                  (click)="selectPage('Create New Case')">
+            <span class="material-symbols-outlined">add</span>
+            Create New Case
+          </button>
+        </div>
+
+        <div *ngIf="loading" class="notice">
+          <span class="material-symbols-outlined">sync</span>
+          Loading your cases...
+        </div>
+
+        <div *ngIf="errorMessage" class="notice error-notice">
+          <span>{{ errorMessage }}</span>
+          <button type="button" class="retry-button" (click)="loadCases()">Retry</button>
+        </div>
+
+        <ng-container *ngIf="!loading && !errorMessage">
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-top">
+                <span>Total Cases</span>
+                <span class="material-symbols-outlined">folder_open</span>
+              </div>
+              <strong>{{ totalCases }}</strong>
+              <small>All active cases</small>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span>Open Cases</span>
+                <span class="material-symbols-outlined">pending_actions</span>
+              </div>
+              <strong>{{ openCases }}</strong>
+              <small>Cases requiring attention</small>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span>Total Outstanding</span>
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+              </div>
+              <strong class="stat-currency">{{ formatCurrency(totalOutstanding) }}</strong>
+              <small>Based on case payment records</small>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span>Completed Cases</span>
+                <span class="material-symbols-outlined">fact_check</span>
+              </div>
+              <strong>{{ completedCases }}</strong>
+              <small>Marked completed</small>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>Recent Cases</h2>
+                <p>Your latest payment evidence cases</p>
+              </div>
+              <button type="button" class="text-button"
+                      (click)="selectPage('All Cases')">
+                View All Cases
+              </button>
+            </div>
+
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Buyer</th>
+                    <th>Invoice Amount</th>
+                    <th>Outstanding</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let c of cases"
+                      (click)="selectCase(c)"
+                      [class.selected-row]="selectedCase?.id === c.id">
+                    <td>
+                      <strong>{{ c.buyerName }}</strong>
+                      <small>{{ getCaseNumber(c) }}</small>
+                    </td>
+                    <td>{{ formatCurrency(c.invoiceAmount) }}</td>
+                    <td class="amount">{{ formatCurrency(outstanding(c)) }}</td>
+                    <td>
+                      <span class="status-badge" [ngClass]="getStatusClass(c.status)">
+                        {{ c.status }}
+                      </span>
+                    </td>
+                    <td>
+                      <button type="button" class="text-button"
+                              (click)="openCase(c); $event.stopPropagation()">
+                        View Case
+                      </button>
+                    </td>
+                  </tr>
+
+                  <tr *ngIf="cases.length === 0">
+                    <td colspan="5" class="empty-state">
+                      No cases found. Create your first case to get started.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="section-card" *ngIf="selectedCase as c">
+            <div class="section-header">
+              <div>
+                <h2>Case Transaction Summary</h2>
+                <p>{{ c.supplierName }} → {{ c.buyerName }}</p>
+              </div>
+              <span class="status-badge" [ngClass]="getStatusClass(c.status)">
+                {{ c.status }}
+              </span>
+            </div>
+
+            <div class="transaction-grid">
+              <div>
+                <span>Purchase Order Amount</span>
+                <strong>{{ formatCurrency(c.purchaseOrderAmount) }}</strong>
+              </div>
+              <div>
+                <span>Invoice Amount</span>
+                <strong>{{ formatCurrency(c.invoiceAmount) }}</strong>
+              </div>
+              <div>
+                <span>Amount Received</span>
+                <strong>{{ formatCurrency(c.amountReceived) }}</strong>
+              </div>
+              <div>
+                <span>Outstanding</span>
+                <strong class="outstanding-value">
+                  {{ formatCurrency(outstanding(c)) }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="difference-notice"
+                 *ngIf="c.invoiceAmount !== c.purchaseOrderAmount">
+              <span class="material-symbols-outlined">warning</span>
+              <span>
+                Invoice and purchase order amounts differ by
+                {{ formatCurrency(c.invoiceAmount - c.purchaseOrderAmount) }}.
+                Verify the underlying documents.
+              </span>
+            </div>
+          </div>
+
+        </ng-container>
+      </ng-container>
+
+      <!-- ================================= -->
+      <!-- CREATE NEW CASE -->
+      <!-- ================================= -->
+      <ng-container *ngIf="currentPage === 'Create New Case'">
+
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">WORKSPACE / ALL CASES / NEW</span>
+            <h1>Create New Case</h1>
+            <p>Add transaction details to start organising your payment evidence.</p>
+          </div>
+        </div>
+
+        <form class="create-layout" (ngSubmit)="createCase()" #caseForm="ngForm">
+
+          <div class="form-card">
+            <div class="form-section">
+              <div class="form-section-heading">
+                <div class="form-section-icon">
+                  <span class="material-symbols-outlined">business</span>
+                </div>
+                <div>
+                  <h2>Business &amp; Buyer Details</h2>
+                  <p>Identify the supplier and buyer involved in this transaction.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label>Supplier / Business Name <span>*</span></label>
+                  <input type="text" name="supplierName"
+                         [(ngModel)]="newCase.supplierName" required
+                         placeholder="Enter your business name">
+                  <small>Enter the registered supplier name.</small>
+                </div>
+
+                <div class="field">
+                  <label>Supplier GSTIN</label>
+                  <input type="text" name="supplierGstin"
+                         [(ngModel)]="newCase.supplierGstin"
+                         placeholder="Enter supplier GSTIN">
+                </div>
+
+                <div class="field">
+                  <label>Buyer / Customer Name <span>*</span></label>
+                  <input type="text" name="buyerName"
+                         [(ngModel)]="newCase.buyerName" required
+                         placeholder="Enter buyer company name">
+                </div>
+
+                <div class="field">
+                  <label>Buyer GSTIN</label>
+                  <input type="text" name="buyerGstin"
+                         [(ngModel)]="newCase.buyerGstin"
+                         placeholder="Enter buyer GSTIN">
+                </div>
+
+                <div class="field full-width">
+                  <label>Buyer Contact Email</label>
+                  <input type="email" name="buyerEmail"
+                         [(ngModel)]="newCase.buyerEmail" email
+                         placeholder="name@company.com">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <div class="form-section">
+              <div class="form-section-heading">
+                <div class="form-section-icon">
+                  <span class="material-symbols-outlined">receipt_long</span>
+                </div>
+                <div>
+                  <h2>Transaction Information</h2>
+                  <p>Enter the invoice, purchase order and payment information.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label>Invoice Number <span>*</span></label>
+                  <input type="text" name="invoiceNumber"
+                         [(ngModel)]="newCase.invoiceNumber" required
+                         placeholder="e.g. INV-2026-025">
+                </div>
+
+                <div class="field">
+                  <label>Invoice Date <span>*</span></label>
+                  <input type="date" name="invoiceDate"
+                         [(ngModel)]="newCase.invoiceDate" required>
+                </div>
+
+                <div class="field">
+                  <label>Invoice Amount (INR) <span>*</span></label>
+                  <div class="input-prefix">
+                    <span>₹</span>
+                    <input type="number" name="invoiceAmount"
+                           [(ngModel)]="newCase.invoiceAmount"
+                           min="1" required placeholder="0.00">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Payment Terms <span>*</span></label>
+                  <select name="paymentTerms"
+                          [(ngModel)]="newCase.paymentTerms" required>
+                    <option value="Due on Receipt">Due on Receipt</option>
+                    <option value="Net 15">Net 15</option>
+                    <option value="Net 30">Net 30</option>
+                    <option value="Net 45">Net 45</option>
+                    <option value="Net 60">Net 60</option>
+                    <option value="Custom">Custom</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Purchase Order Number</label>
+                  <input type="text" name="poNumber"
+                         [(ngModel)]="newCase.poNumber"
+                         placeholder="e.g. PO-2026-101">
+                </div>
+
+                <div class="field">
+                  <label>Purchase Order Amount (INR)</label>
+                  <div class="input-prefix">
+                    <span>₹</span>
+                    <input type="number" name="poAmount"
+                           [(ngModel)]="newCase.poAmount"
+                           min="0" placeholder="0.00">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Payment Due Date</label>
+                  <input type="date" name="dueDate"
+                         [(ngModel)]="newCase.dueDate">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-note">
+              <span class="material-symbols-outlined">info</span>
+              <p>
+                The current API saves supplier name, buyer name, purchase order
+                amount, invoice amount and amount received. Other form details
+                are not yet stored in the database.
+              </p>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="secondary-button"
+                      (click)="selectPage('Dashboard')">
+                Cancel
+              </button>
+
+              <button type="submit" class="primary-button"
+                      [disabled]="creatingCase || caseForm.invalid">
+                <span class="material-symbols-outlined">
+                  {{ creatingCase ? 'sync' : 'add' }}
+                </span>
+                {{ creatingCase ? 'Creating Case...' : 'Create Case' }}
+              </button>
+            </div>
+
+            <div *ngIf="createError" class="form-feedback error-feedback">
+              <span class="material-symbols-outlined">error</span>
+              {{ createError }}
+            </div>
+
+            <div *ngIf="createMessage" class="form-feedback success-feedback">
+              <span class="material-symbols-outlined">check_circle</span>
+              {{ createMessage }}
+            </div>
+          </div>
+
+          <aside class="next-steps-card">
+            <h2>What happens next?</h2>
+
+            <div class="next-step">
+              <div class="step-number">1</div>
+              <div>
+                <strong>Upload Documents</strong>
+                <p>Add invoices, purchase orders and payment records to your case.</p>
+              </div>
+            </div>
+
+            <div class="next-step">
+              <div class="step-number">2</div>
+              <div>
+                <strong>Review Extracted Details</strong>
+                <p>Review information extracted from the uploaded documents.</p>
+              </div>
+            </div>
+
+            <div class="next-step">
+              <div class="step-number">3</div>
+              <div>
+                <strong>Check Evidence Readiness</strong>
+                <p>Identify discrepancies and organise supporting evidence.</p>
+              </div>
+            </div>
+
+            <div class="next-steps-footer">
+              <span class="material-symbols-outlined">verified_user</span>
+              <p>Keep your transaction records organised and traceable.</p>
+            </div>
+          </aside>
+
+        </form>
+      </ng-container>
+
+      <!-- ================================= -->
+      <!-- CASE DETAILS OVERVIEW -->
+      <!-- ================================= -->
+      <ng-container *ngIf="currentPage === 'Case Details' && caseDetails as c">
+
+        <div class="case-breadcrumb">
+          <button type="button" class="text-button"
+                  (click)="selectPage('All Cases')">
+            All Cases
+          </button>
+          <span class="material-symbols-outlined">chevron_right</span>
+          <span>{{ getCaseNumber(c) }}</span>
+        </div>
+
+        <div class="case-title-row">
+          <div>
+            <span class="eyebrow">CASE OVERVIEW</span>
+            <h1>Case {{ getCaseNumber(c) }}</h1>
+            <p>{{ c.buyerName }}</p>
+          </div>
+
+          <div class="case-title-actions">
+            <span class="status-badge" [ngClass]="getStatusClass(c.status)">
+              {{ c.status }}
+            </span>
+
+            <button type="button" class="primary-button"
+                    (click)="selectPage('Documents')">
+              <span class="material-symbols-outlined">upload_file</span>
+              Upload Documents
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="loadingDetails" class="notice">
+          <span class="material-symbols-outlined">sync</span>
+          Loading case details...
+        </div>
+
+        <div *ngIf="detailError" class="notice error-notice">
+          {{ detailError }}
+        </div>
+
+        <!-- CASE INFORMATION -->
+        <div class="detail-card">
+          <div class="detail-card-heading">
+            <div class="detail-heading-icon">
+              <span class="material-symbols-outlined">description</span>
+            </div>
+            <div>
+              <h2>Case Information</h2>
+              <p>Key information associated with this transaction.</p>
+            </div>
+          </div>
+
+          <div class="case-info-grid">
+            <div class="info-item">
+              <span>Case Number</span>
+              <strong>{{ getCaseNumber(c) }}</strong>
+            </div>
+
+            <div class="info-item">
+              <span>Supplier Name</span>
+              <strong>{{ c.supplierName }}</strong>
+            </div>
+
+            <div class="info-item">
+              <span>Buyer Name</span>
+              <strong>{{ c.buyerName }}</strong>
+            </div>
+
+            <div class="info-item">
+              <span>Invoice Number</span>
+              <strong>Not recorded in case record</strong>
+            </div>
+
+            <div class="info-item">
+              <span>Purchase Order Number</span>
+              <strong>Not recorded in case record</strong>
+            </div>
+
+            <div class="info-item">
+              <span>Case Created</span>
+              <strong>{{ formatDate(c.createdAt) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- FINANCIAL OVERVIEW -->
+        <div class="detail-card">
+          <div class="detail-card-heading">
+            <div class="detail-heading-icon">
+              <span class="material-symbols-outlined">account_balance_wallet</span>
+            </div>
+            <div>
+              <h2>Financial Overview</h2>
+              <p>Amounts recorded against this case.</p>
+            </div>
+          </div>
+
+          <div class="financial-alert"
+               *ngIf="c.invoiceAmount !== c.purchaseOrderAmount">
+            <span class="material-symbols-outlined">compare_arrows</span>
+            <span>
+              Invoice vs PO Difference:
+              <strong>{{ formatCurrency(c.invoiceAmount - c.purchaseOrderAmount) }}</strong>
+            </span>
+          </div>
+
+          <div class="financial-grid">
+            <div class="financial-item">
+              <span class="material-symbols-outlined">inventory_2</span>
+              <small>PO Amount</small>
+              <strong>{{ formatCurrency(c.purchaseOrderAmount) }}</strong>
+            </div>
+
+            <div class="financial-item">
+              <span class="material-symbols-outlined">receipt_long</span>
+              <small>Invoice Amount</small>
+              <strong>{{ formatCurrency(c.invoiceAmount) }}</strong>
+            </div>
+
+            <div class="financial-item">
+              <span class="material-symbols-outlined">payments</span>
+              <small>Payment Received (Actual)</small>
+              <strong>{{ formatCurrency(c.amountReceived) }}</strong>
+            </div>
+
+            <div class="financial-item outstanding-financial">
+              <span class="material-symbols-outlined">account_balance</span>
+              <small>Outstanding</small>
+              <strong>{{ formatCurrency(outstanding(c)) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- DOCUMENT CHECKLIST -->
+        <div class="detail-card">
+          <div class="detail-card-heading detail-heading-actions">
+            <div class="detail-heading-left">
+              <div class="detail-heading-icon">
+                <span class="material-symbols-outlined">checklist</span>
+              </div>
+              <div>
+                <h2>Document Checklist</h2>
+                <p>Supporting records associated with this case.</p>
+              </div>
+            </div>
+
+            <button type="button" class="secondary-button"
+                    (click)="selectPage('Documents')">
+              Manage Documents
+            </button>
+          </div>
+
+          <div *ngIf="loadingDocuments" class="inline-loading">
+            <span class="material-symbols-outlined">sync</span>
+            Loading documents...
+          </div>
+
+          <div class="document-checklist" *ngIf="!loadingDocuments">
+
+            <div class="checklist-row">
+              <div class="checklist-icon">
+                <span class="material-symbols-outlined">inventory_2</span>
+              </div>
+              <div class="checklist-info">
+                <strong>Purchase Order</strong>
+                <small>
+                  {{ getDocumentName(getDocument('PurchaseOrder')) }}
+                </small>
+              </div>
+              <span class="document-status"
+                    [class.uploaded]="isDocumentUploaded('PurchaseOrder')">
+                {{ isDocumentUploaded('PurchaseOrder') ? 'Uploaded' : 'Not Uploaded' }}
+              </span>
+            </div>
+
+            <div class="checklist-row">
+              <div class="checklist-icon">
+                <span class="material-symbols-outlined">receipt_long</span>
+              </div>
+              <div class="checklist-info">
+                <strong>Invoice</strong>
+                <small>{{ getDocumentName(getDocument('Invoice')) }}</small>
+              </div>
+              <span class="document-status"
+                    [class.uploaded]="isDocumentUploaded('Invoice')">
+                {{ isDocumentUploaded('Invoice') ? 'Uploaded' : 'Not Uploaded' }}
+              </span>
+            </div>
+
+            <div class="checklist-row">
+              <div class="checklist-icon">
+                <span class="material-symbols-outlined">payments</span>
+              </div>
+              <div class="checklist-info">
+                <strong>Payment Receipt</strong>
+                <small>{{ getDocumentName(getDocument('PaymentReceipt')) }}</small>
+              </div>
+              <span class="document-status"
+                    [class.uploaded]="isDocumentUploaded('PaymentReceipt')">
+                {{ isDocumentUploaded('PaymentReceipt') ? 'Uploaded' : 'Not Uploaded' }}
+              </span>
+            </div>
+
+            <div class="checklist-row">
+              <div class="checklist-icon">
+                <span class="material-symbols-outlined">mail</span>
+              </div>
+              <div class="checklist-info">
+                <strong>Buyer Correspondence</strong>
+                <small>
+                  {{ getDocumentName(getDocument('BuyerCorrespondence')) }}
+                </small>
+              </div>
+              <span class="document-status"
+                    [class.uploaded]="isDocumentUploaded('BuyerCorrespondence')">
+                {{ isDocumentUploaded('BuyerCorrespondence') ? 'Uploaded' : 'Not Uploaded' }}
+              </span>
+            </div>
+
+            <div class="checklist-row">
+              <div class="checklist-icon">
+                <span class="material-symbols-outlined">local_shipping</span>
+              </div>
+              <div class="checklist-info">
+                <strong>Delivery Acknowledgement</strong>
+                <small>
+                  {{ getDocumentName(getDocument('DeliveryProof')) }}
+                </small>
+              </div>
+              <span class="document-status"
+                    [class.uploaded]="isDocumentUploaded('DeliveryProof')">
+                {{ isDocumentUploaded('DeliveryProof') ? 'Uploaded' : 'Not Uploaded' }}
+              </span>
+            </div>
+
+            <div *ngIf="caseDocuments.length === 0" class="empty-documents">
+              No documents have been uploaded to this case yet.
+            </div>
+
+          </div>
+        </div>
+
+        <!-- CASE PROGRESS -->
+        <div class="detail-card">
+          <div class="detail-card-heading">
+            <div class="detail-heading-icon">
+              <span class="material-symbols-outlined">timeline</span>
+            </div>
+            <div>
+              <h2>Case Progress</h2>
+              <p>Current evidence workflow stage.</p>
+            </div>
+          </div>
+
+          <div class="progress-summary">
+            <strong>Step {{ progressStep }} of 5</strong>
+            <span>{{ uploadedDocumentCount }} document(s) uploaded</span>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill"
+                 [style.width]="(progressStep / 5 * 100) + '%'">
+            </div>
+          </div>
+
+          <div class="progress-steps">
+            <div class="progress-step completed-step">
+              <span class="progress-marker">
+                <span class="material-symbols-outlined">check</span>
+              </span>
+              <strong>1. Case Created</strong>
+              <small>Completed</small>
+            </div>
+
+            <div class="progress-step"
+                 [class.completed-step]="caseDocuments.length > 0">
+              <span class="progress-marker">
+                <span class="material-symbols-outlined">
+                  {{ caseDocuments.length > 0 ? 'check' : 'autorenew' }}
+                </span>
+              </span>
+              <strong>2. Documents Uploaded</strong>
+              <small>{{ caseDocuments.length > 0 ? 'In Progress' : 'Pending' }}</small>
+            </div>
+
+            <div class="progress-step">
+              <span class="progress-marker">3</span>
+              <strong>3. Information Reviewed</strong>
+              <small>Pending</small>
+            </div>
+
+            <div class="progress-step">
+              <span class="progress-marker">4</span>
+              <strong>4. Reconciliation</strong>
+              <small>Pending</small>
+            </div>
+
+            <div class="progress-step">
+              <span class="progress-marker">5</span>
+              <strong>5. Evidence Report</strong>
+              <small>Pending</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT CASE ACTIVITY -->
+        <div class="detail-card">
+          <div class="detail-card-heading">
+            <div class="detail-heading-icon">
+              <span class="material-symbols-outlined">history</span>
+            </div>
+            <div>
+              <h2>Recent Case Activity</h2>
+              <p>Available case and document records.</p>
+            </div>
+          </div>
+
+          <div class="activity-list">
+            <div class="activity-row">
+              <div class="activity-icon">
+                <span class="material-symbols-outlined">folder_open</span>
+              </div>
+              <div>
+                <strong>Case created</strong>
+                <p>
+                  Case {{ getCaseNumber(c) }} created for
+                  {{ c.supplierName }} and {{ c.buyerName }}.
+                </p>
+              </div>
+              <time>{{ formatDate(c.createdAt) }}</time>
+            </div>
+
+            <div class="activity-row"
+                 *ngFor="let doc of caseDocuments">
+              <div class="activity-icon">
+                <span class="material-symbols-outlined">description</span>
+              </div>
+              <div>
+                <strong>Document uploaded</strong>
+                <p>{{ getDocumentName(doc) }}</p>
+              </div>
+              <time>{{ formatDate(doc.uploadedAt || doc.createdAt) }}</time>
+            </div>
+
+            <div *ngIf="caseDocuments.length === 0" class="empty-documents">
+              No uploaded-document activity is available yet.
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+
+      <!-- ================================= -->
+      <!-- OTHER SCREENS NOT IMPLEMENTED YET -->
+      <!-- ================================= -->
+      <ng-container *ngIf="currentPage !== 'Dashboard' &&
+          currentPage !== 'Create New Case' &&
+          currentPage !== 'Case Details'">
+
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">PROOFREADY AI / WORKSPACE</span>
+            <h1>{{ currentPage }}</h1>
+            <p>Manage your payment evidence and case information.</p>
+          </div>
+        </div>
+
+        <div class="placeholder-card">
+          <div class="placeholder-icon">
+            <span class="material-symbols-outlined">construction</span>
+          </div>
+          <h2>{{ currentPage }} workspace</h2>
+          <p>This screen will be implemented using your original Stitch design.</p>
+          <span class="coming-label">IMPLEMENTATION NEXT</span>
+        </div>
+
+      </ng-container>
+
+    </section>
+  </main>
+</div>
