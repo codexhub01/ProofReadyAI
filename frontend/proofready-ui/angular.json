@@ -54,9 +54,9 @@
               "outputHashing": "all"
             },
             "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true
+              "scripts": true,
+              "styles": true,
+              "fonts": false
             }
           },
           "defaultConfiguration": "production"
